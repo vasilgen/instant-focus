@@ -6,6 +6,7 @@ import AppKit
 private typealias MainConnectionFn = @convention(c) () -> Int32
 private typealias CopyDisplaySpacesFn = @convention(c) (Int32, CFString?) -> Unmanaged<CFArray>?
 private typealias CopyWindowSpacesFn = @convention(c) (Int32, Int32, CFArray) -> Unmanaged<CFArray>?
+private typealias WindowIsOrderedInFn = @convention(c) (Int32, UInt32, UnsafeMutablePointer<Bool>) -> Int32
 
 private func lookup<T>(_ name: String, _: T.Type) -> T? {
     let defaultHandle = UnsafeMutableRawPointer(bitPattern: -2)  // RTLD_DEFAULT
@@ -14,6 +15,7 @@ private func lookup<T>(_ name: String, _: T.Type) -> T? {
 private let mainConnectionID = lookup("CGSMainConnectionID", MainConnectionFn.self)
 private let copyManagedDisplaySpaces = lookup("CGSCopyManagedDisplaySpaces", CopyDisplaySpacesFn.self)
 private let copySpacesForWindows = lookup("CGSCopySpacesForWindows", CopyWindowSpacesFn.self)
+private let windowIsOrderedIn = lookup("CGSWindowIsOrderedIn", WindowIsOrderedInFn.self)
 
 enum Spaces {
     struct Target {
@@ -35,7 +37,8 @@ enum Spaces {
             }
         }
 
-        // The app's real windows, front to back, including ones on other Spaces.
+        // The app's real windows, front to back, including ones on other Spaces. Hidden ones
+        // don't count: apps keep closed popups around (Edge does), on whatever Space they were.
         let windows = CGWindowListCopyWindowInfo([.optionAll, .excludeDesktopElements], kCGNullWindowID)
             as? [[String: Any]] ?? []
         var best: Target?
@@ -46,6 +49,9 @@ enum Spaces {
                   let b = w[kCGWindowBounds as String] as? [String: CGFloat],
                   let width = b["Width"], let height = b["Height"], width >= 100, height >= 100
             else { continue }
+            var shown = true
+            _ = windowIsOrderedIn?(cid, UInt32(wid), &shown)
+            if !shown { continue }
             let spaces = (copySpacesForWindows(cid, 0x7, [wid] as CFArray)?.takeRetainedValue()
                 as? [NSNumber] ?? []).map(\.uint64Value)
             if spaces.contains(where: visible.contains) { return nil }
