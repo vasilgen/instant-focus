@@ -55,7 +55,9 @@ developer cannot be verified"):
 1. Open it once and dismiss the warning.
 2. Go to System Settings → Privacy & Security, scroll down, and click **Open Anyway** next to InstantFocus.
    (Or, in Terminal: `xattr -dr com.apple.quarantine /Applications/InstantFocus.app`.)
-3. When asked, allow InstantFocus under **Accessibility**: shortcuts and switching need it.
+3. Allow InstantFocus under **Accessibility**: shortcuts and switching need it. On macOS 27.3 and
+   later there's no prompt: InstantFocus opens System Settings → Privacy & Security → Accessibility,
+   where you click **+**, pick InstantFocus in Applications, and turn it on. Earlier versions ask you.
 
 Then add your apps and their shortcuts in the Settings window that opens.
 
@@ -76,7 +78,8 @@ the latest [release](https://github.com/vasilgen/instant-focus/releases).
 
 After an update, macOS treats it as a new app: repeat **Open Anyway** and the **Accessibility**
 permission from [First launch](#first-launch). (If InstantFocus still shows as allowed under
-Accessibility but shortcuts don't work, the app clears the old entry and asks again on launch.)
+Accessibility but shortcuts don't work, the app clears the old entry and asks again, or opens the
+Accessibility settings, on launch.)
 
 ## How it works
 
@@ -98,7 +101,8 @@ scripts/build.sh --install    # build, ad-hoc sign, replace /Applications/Instan
 ```
 
 Each rebuild changes the ad-hoc signature, so macOS forgets the Accessibility permission;
-the app clears the stale entry and asks again.
+the app clears the stale entry and asks again (from macOS 27.3, it opens the Accessibility settings
+instead, to add it back with **+**).
 
 Settings live in `defaults read io.github.vasilgen.InstantFocus` (`shortcuts` is a JSON string).
 

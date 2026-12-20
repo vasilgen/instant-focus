@@ -81,6 +81,14 @@ enum Spaces {
         managedDisplays().contains { spaceID($0["Current Space"]) == space }
     }
 
+    /// Where `space` is in Mission Control order on its display (what ISS counts in).
+    static func index(of space: UInt64) -> Int? {
+        for display in managedDisplays() {
+            if let i = (display["Spaces"] as? [Any] ?? []).compactMap(spaceID).firstIndex(of: space) { return i }
+        }
+        return nil
+    }
+
     static var cursor: CGPoint { CGEvent(source: nil)?.location ?? .zero }
 
     static func display(at point: CGPoint) -> CGDirectDisplayID? {
